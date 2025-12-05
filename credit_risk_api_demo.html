@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit Risk Prediction Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for appearance */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .container-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .risk-score-display {
+            transition: all 0.5s ease-in-out;
+            min-height: 8rem; /* Ensure stability */
+        }
+        .input-field {
+            @apply px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full;
+        }
+        .input-label {
+            @apply block text-sm font-medium text-gray-700 mb-1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl bg-white p-8 rounded-xl container-shadow">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Loan Risk Predictor</h1>
+            <!-- The line "XGBoost Model Inference Demo" has been removed here -->
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Input Form (Span 2 columns on large screens) -->
+            <section class="lg:col-span-2 bg-gray-50 p-6 rounded-lg border border-gray-200">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-700 border-b pb-3">Applicant Data</h2>
+                <form id="riskForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    
+                    <!-- Row 1: Age & Income -->
+                    <div>
+                        <label for="person_age" class="input-label">Age (years)</label>
+                        <input type="number" id="person_age" name="person_age" value="30" min="18" class="input-field" required>
+                    </div>
+                    <div>
+                        <label for="person_income" class="input-label">Annual Income ($)</label>
+                        <input type="number" id="person_income" name="person_income" value="65000" min="10000" class="input-field" required>
+                    </div>
+                    
+                    <!-- Row 2: Employment Length & Credit History -->
+                    <div>
+                        <label for="person_emp_length" class="input-label">Employment Length (years)</label>
+                        <input type="number" id="person_emp_length" name="person_emp_length" value="5.0" min="0" step="0.1" class="input-field" required>
+                    </div>
+                    <div>
+                        <label for="cb_person_cred_hist_length" class="input-label">Credit History Length (years)</label>
+                        <input type="number" id="cb_person_cred_hist_length" name="cb_person_cred_hist_length" value="8" min="1" class="input-field" required>
+                    </div>
+
+                    <!-- Row 3: Loan Amount & Interest Rate -->
+                    <div>
+                        <label for="loan_amnt" class="input-label">Loan Amount Requested ($)</label>
+                        <input type="number" id="loan_amnt" name="loan_amnt" value="15000" min="500" class="input-field" required>
+                    </div>
+                    <div>
+                        <label for="loan_int_rate" class="input-label">Interest Rate (%)</label>
+                        <input type="number" id="loan_int_rate" name="loan_int_rate" value="10.5" min="5" max="25" step="0.1" class="input-field" required>
+                    </div>
+
+                    <!-- Row 4: Home Ownership & Loan Intent -->
+                    <div>
+                        <label for="person_home_ownership" class="input-label">Home Ownership</label>
+                        <select id="person_home_ownership" name="person_home_ownership" class="input-field" required>
+                            <option value="RENT">RENT</option>
+                            <option value="OWN">OWN</option>
+                            <option value="MORTGAGE">MORTGAGE</option>
+                            <option value="OTHER">OTHER</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="loan_intent" class="input-label">Loan Intent</label>
+                        <select id="loan_intent" name="loan_intent" class="input-field" required>
+                            <option value="DEBTCONSOLIDATION">Debt Consolidation</option>
+                            <option value="EDUCATION">Education</option>
+                            <option value="MEDICAL">Medical</option>
+                            <option value="PERSONAL">Personal</option>
+                            <option value="VENTURE">Venture</option>
+                            <option value="HOMEIMPROVEMENT">Home Improvement</option>
+                        </select>
+                    </div>
+
+                    <!-- Row 5: Loan Grade & Default History -->
+                    <div>
+                        <label for="loan_grade" class="input-label">Loan Grade</label>
+                        <select id="loan_grade" name="loan_grade" class="input-field" required>
+                            <option value="A">A (Lowest Risk)</option>
+                            <option value="B" selected>B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="E">E</option>
+                            <option value="F">F</option>
+                            <option value="G">G (Highest Risk)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cb_person_default_on_file" class="input-label">Previous Default on File</label>
+                        <select id="cb_person_default_on_file" name="cb_person_default_on_file" class="input-field" required>
+                            <option value="N" selected>No</option>
+                            <option value="Y">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2 mt-4">
+                        <button type="submit" 
+                                id="predictBtn"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                            Calculate Risk Score
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Results Display (Single column on large screens) -->
+            <section class="lg:col-span-1 p-6 bg-white rounded-lg border border-gray-300 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-2xl font-semibold mb-6 text-gray-700 border-b pb-3">Prediction Result</h2>
+                    
+                    <!-- Risk Score Display -->
+                    <div id="resultDisplay" class="risk-score-display text-center flex flex-col items-center justify-center p-4 rounded-lg bg-gray-100">
+                        <p class="text-lg text-gray-500 mb-2">Probability of Default (0.00 to 1.00):</p>
+                        <div id="scoreValue" class="text-5xl font-extrabold text-gray-400">
+                            -.-
+                        </div>
+                    </div>
+                    
+                    <!-- Status Message -->
+                    <div id="statusMessage" class="mt-4 p-3 text-center text-md font-semibold rounded-lg text-gray-800 bg-yellow-100 border border-yellow-200">
+                        Enter data and click 'Calculate'
+                    </div>
+                </div>
+
+                <div id="errorBox" class="mt-6 hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">
+                    <p class="font-bold">Error:</p>
+                    <p id="errorMessage" class="text-sm"></p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // CRUCIAL: Set this to the public URL of your deployed API later.
+        // For local testing, use the default Flask address:
+        const API_URL = 'http://127.0.0.1:5000/predict'; 
+
+        const form = document.getElementById('riskForm');
+        const scoreValue = document.getElementById('scoreValue');
+        const statusMessage = document.getElementById('statusMessage');
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const predictBtn = document.getElementById('predictBtn');
+        const resultDisplay = document.getElementById('resultDisplay');
+
+        // Function to update the score display color based on risk
+        function updateDisplay(score) {
+            scoreValue.textContent = score.toFixed(4);
+            let color, statusText;
+
+            // Normalize score for gradient (0.0 is green, 1.0 is red)
+            const hue = (1 - score) * 120; // 0 (red) to 120 (green)
+
+            resultDisplay.style.backgroundColor = `hsl(${hue}, 80%, 90%)`;
+            scoreValue.style.color = `hsl(${hue}, 80%, 40%)`;
+
+            if (score >= 0.7) {
+                statusText = "Very High Risk of Default";
+                statusMessage.className = 'mt-4 p-3 text-center text-md font-semibold rounded-lg text-red-700 bg-red-100 border border-red-200';
+            } else if (score >= 0.5) {
+                statusText = "High Risk - Likely Default";
+                statusMessage.className = 'mt-4 p-3 text-center text-md font-semibold rounded-lg text-orange-700 bg-orange-100 border border-orange-200';
+            } else if (score >= 0.3) {
+                statusText = "Moderate Risk";
+                statusMessage.className = 'mt-4 p-3 text-center text-md font-semibold rounded-lg text-yellow-700 bg-yellow-100 border border-yellow-200';
+            } else {
+                statusText = "Low Risk - Likely Repay";
+                statusMessage.className = 'mt-4 p-3 text-center text-md font-semibold rounded-lg text-green-700 bg-green-100 border border-green-200';
+            }
+            statusMessage.textContent = statusText;
+        }
+
+        function displayError(message) {
+            errorBox.classList.remove('hidden');
+            errorMessage.textContent = message;
+            predictBtn.disabled = false;
+            predictBtn.textContent = 'Calculate Risk Score';
+            
+            // Reset risk score display to default error state
+            scoreValue.textContent = "Error";
+            resultDisplay.style.backgroundColor = '#fef2f2';
+            scoreValue.style.color = '#ef4444';
+            statusMessage.className = 'mt-4 p-3 text-center text-md font-semibold rounded-lg text-red-700 bg-red-100 border border-red-200';
+            statusMessage.textContent = "Prediction Failed. See Error Box.";
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.classList.add('hidden');
+            predictBtn.disabled = true;
+            predictBtn.textContent = 'Calculating...';
+            
+            const formData = new FormData(form);
+            const data = {};
+            formData.forEach((value, key) => {
+                // Convert numerical inputs to float/int
+                if (key.startsWith('person_') || key.startsWith('loan_') || key.startsWith('cb_')) {
+                    if (key === 'person_age' || key === 'cb_person_cred_hist_length') {
+                         data[key] = parseInt(value);
+                    } else if (key === 'person_emp_length' || key === 'loan_int_rate' || key === 'person_income' || key === 'loan_amnt') {
+                        data[key] = parseFloat(value);
+                    } else {
+                        data[key] = value;
+                    }
+                }
+            });
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data),
+                });
+
+                if (!response.ok) {
+                    const errorJson = await response.json();
+                    throw new Error(`API Error ${response.status}: ${errorJson.error || 'Unknown error'}`);
+                }
+
+                const result = await response.json();
+                
+                // Success: update UI
+                updateDisplay(result.risk_score);
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                displayError(error.message);
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.textContent = 'Calculate Risk Score';
+            }
+        });
+        
+        // Initial setup for the display
+        document.addEventListener('DOMContentLoaded', () => {
+            resultDisplay.style.backgroundColor = '#f3f4f6';
+            scoreValue.style.color = '#9ca3af';
+        });
+    </script>
+</body>
+</html>

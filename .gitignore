@@ -1,0 +1,36 @@
+Byte-compiled / optimized / DLL files
+
+pycache/
+*.pyc
+*.pyd
+*.pyo
+
+Virtual environment files
+
+venv/
+env/
+.venv/
+
+Python-specific
+
+dist/
+build/
+*.egg-info
+.mypy_cache/
+.pytest_cache/
+.tox/
+
+IDE files (VS Code, Pycharm)
+
+.vscode/
+.idea/
+
+Model Artifacts (Crucial to exclude large or untracked models)
+
+*.pkl
+*.model
+
+Logs and databases
+
+*.log
+*.sqlite
